@@ -1,0 +1,2 @@
+# Testing
+CI: fmt, clippy, unit/integration/e2e, sanitize, shellcheck, hadolint, compose validation, version-bump self-test, container tests all 8 architectures, real-world dummy tailscale0 test. Release repeats tests before any push, publishes by digest, merges version and latest tags both registries, verifies digest and platforms, pulls and retests published images, then creates GitHub Release. Scripts: scripts/test-container.sh, scripts/test-realworld.sh, scripts/version-bump.sh --self-test.
