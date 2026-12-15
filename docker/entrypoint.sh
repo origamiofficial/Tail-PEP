@@ -114,8 +114,8 @@ select_backend() {
         auto)
             _np=$(probe "$_nft"); _lp=$(probe "$_leg")
             log_info "iptables probe nft=($_np) legacy=($_lp)"
-            set -- $_np; _ns=$1; _nts=$2; _nc=$3
-            set -- $_lp; _ls=$1; _lts=$2; _lc=$3
+            _ns=${_np%% *}; _nr=${_np#* }; _nts=${_nr%% *}; _nc=${_nr#* }
+            _ls=${_lp%% *}; _lr=${_lp#* }; _lts=${_lr%% *}; _lc=${_lr#* }
             if [ "$_ns" = ok ] && [ "$_ls" != ok ]; then _chosen=nft
             elif [ "$_ls" = ok ] && [ "$_ns" != ok ]; then _chosen=legacy
             elif [ "$_ns" = ok ] && [ "$_ls" = ok ]; then
@@ -182,7 +182,7 @@ run_lifecycle() {
     log_err "serve exited code=$_serve_rc; fail-open teardown"; teardown; exit "$_serve_rc"
 }
 main() {
-    if [ "$#" -eq 0 ] || [ "$1" = serve ]; then run_lifecycle; return 0; fi
+    if [ "$#" -eq 0 ] || [ "$1" = serve ]; then run_lifecycle; fi
     case "$1" in
         version|--version|-V|help|--help|-h) exec "$TAIL_PEP_BIN" "$@";;
         health|check-config|rules|asn-refresh|failover)
