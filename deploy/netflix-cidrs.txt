@@ -1,0 +1,62 @@
+# tailscale-splitter Netflix destination CIDR seed list
+# Default install path: /etc/tailscale-splitter/netflix-cidrs.txt
+#
+# STRICT PARSING CONTRACT (enforced by both Python and bash parsers):
+# - Plain data file. Never source, eval, or execute it.
+# - Encoding: UTF-8 with Unix LF line endings only and a final newline. CR (\r) is rejected.
+# - Blank lines and full-line comments starting with '#' (optional leading spaces/tabs) are ignored.
+# - Inline comments are NOT allowed.
+# - Each non-comment line must be one canonical IPv4 or IPv6 CIDR (no host bits set, no spaces).
+#
+# PROVENANCE AND HONESTY NOTES (checked 2026-12-14):
+# - Primary BGP sources checked 2026-12-14:
+#     https://bgp.tools/as/2906 (AS2906 Netflix Streaming Services Inc.)
+#     https://bgp.tools/as/40027 (AS40027 Netflix Streaming Services Inc.)
+#     https://bgp.he.net/AS2906
+#     https://bgp.he.net/AS40027
+#     https://ipinfo.io/AS2906/37.77.184.0/21
+#     https://ipinfo.io/AS2906/45.57.0.0/17
+#     https://ipinfo.io/AS2906/69.53.224.0/19
+#     https://ipinfo.io/AS2906/208.75.76.0/22
+# - Secondary ASN index sources checked 2026-12-14 (flagged below for live re-verification):
+#     https://scanitex.com/en/resources/asn-database/netflix
+#     https://www.ipqualityscore.com/asn-details/AS2906/netflix-streaming-services-inc
+#     https://ipgeolocation.io/browse/asn/AS2906
+# - INTENTIONALLY OMITTED / UNVERIFIED RANGES:
+#   1. Local Bangladesh / Dhaka ISP-embedded Open Connect Appliances (OCAs) often reside in
+#      local ISP ASNs rather than AS2906 or AS40027. None are invented or guessed here.
+#   2. AWS-hosted Netflix control-plane/API ranges (AS16509) are excluded to avoid capturing
+#      unrelated AWS traffic.
+#   3. Any additional or leased AS2906 allocations not confirmed in the listings above are
+#      excluded until refreshed manually via tailscale-splitter-asn-refresh.py.
+# - SAFE BYPASS BEHAVIOUR:
+#   Any unlisted destination safely bypasses the splitter via direct forwarding and is counted
+#   (and rate-limit logged when kernel LOG is available) so missing OCA ranges can be observed
+#   from live logs and added cleanly.
+
+# --- IPv4 prefixes: AS2906 / AS40027 (verified 2026-12-14 against bgp.tools, bgp.he.net, ipinfo.io) ---
+23.246.0.0/18
+37.77.184.0/21
+45.57.0.0/17
+64.120.128.0/17
+66.197.128.0/17
+69.53.224.0/19
+108.175.32.0/20
+185.2.220.0/22
+185.9.188.0/22
+192.173.64.0/18
+198.38.96.0/19
+198.45.48.0/20
+207.45.72.0/22
+208.75.76.0/22
+
+# --- IPv6 prefixes: AS2906 / AS40027 (verified 2026-12-14 against bgp.tools/as/2906 and as/40027) ---
+2607:fb10::/32
+2a00:86c0::/32
+
+# --- IPv6 prefixes: secondary ASN index only (2026-12-14; UNVERIFIED in primary bgp.tools/bgp.he.net snippets) ---
+# Verify with manual tailscale-splitter-asn-refresh.py on the live host.
+# 2620:10c:7000::/44 (seen in ipqualityscore.com AS2906 listing)
+# 2a03:5640::/32 (seen in scanitex.com AS2906 listing; child 2a03:5640:1000::/36 in ipgeolocation.io)
+# 2620:10c:7000::/44
+# 2a03:5640::/32
