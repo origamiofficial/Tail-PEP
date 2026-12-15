@@ -1,0 +1,142 @@
+pub mod parser;
+pub mod types;
+pub mod validate;
+#[allow(unused_imports)]
+pub use types::Config;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[allow(dead_code)]
+pub enum ValueKind {
+    Bool,
+    U16,
+    U32,
+    U64,
+    F64,
+    OctalMode,
+    Ipv4,
+    Ipv6,
+    OptIpv4,
+    OptIpv6,
+    OptIp,
+    CidrV4,
+    CidrV6,
+    IpList,
+    PortList,
+    AsnList,
+    Path,
+    LimitRate,
+    Enum,
+    Str,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct KeySpec {
+    pub name: &'static str,
+    #[allow(dead_code)]
+    pub kind: ValueKind,
+}
+
+const fn k(name: &'static str, kind: ValueKind) -> KeySpec {
+    KeySpec { name, kind }
+}
+use ValueKind as K;
+
+pub const KEY_REGISTRY: &[KeySpec] = &[
+    k("TAILSCALE_INTERFACE", K::Str),
+    k("BIND_IPV4", K::Ipv4),
+    k("BIND_PORT", K::U16),
+    k("LISTEN_BACKLOG", K::U32),
+    k("IPV6_ENABLED", K::Bool),
+    k("BIND_IPV6", K::OptIpv6),
+    k("BIND_IPV6_PREFIX", K::CidrV6),
+    k("SOURCE_IPV4_CGNAT_CIDR", K::CidrV4),
+    k("SOURCE_IPV6_TAILNET_CIDR", K::CidrV6),
+    k("SOURCE_ALLOWLIST", K::IpList),
+    k("ALLOWED_DEST_PORTS", K::PortList),
+    k("DEST_REQUIRE_PUBLIC_GLOBAL", K::Bool),
+    k("NETFLIX_SCOPING_ENABLED", K::Bool),
+    k("NETFLIX_CIDR_FILE", K::Path),
+    k("NETFLIX_BYPASS_LOG_ENABLED", K::Bool),
+    k("NETFLIX_BYPASS_LOG_LIMIT", K::LimitRate),
+    k("NETFLIX_BYPASS_LOG_BURST", K::U32),
+    k("NETFLIX_BYPASS_LOG_PREFIX", K::Str),
+    k("ASN_REFRESH_ASNS", K::AsnList),
+    k("QUIC_BLOCK_ENABLED", K::Bool),
+    k("QUIC_BLOCK_LOG_ENABLED", K::Bool),
+    k("QUIC_BLOCK_LOG_LIMIT", K::LimitRate),
+    k("QUIC_BLOCK_LOG_BURST", K::U32),
+    k("QUIC_BLOCK_LOG_PREFIX", K::Str),
+    k("DNS_REDIRECT_ENABLED", K::Bool),
+    k("DNS_RESOLVER_IPV4", K::OptIpv4),
+    k("DNS_RESOLVER_IPV6", K::OptIpv6),
+    k("DNS_FALLBACK_IPV4", K::Ipv4),
+    k("DNS_FALLBACK_IPV6", K::Ipv6),
+    k("DNS_EXEMPT_IPV4", K::CidrV4),
+    k("DNS_EXEMPT_IPV6", K::CidrV6),
+    k("CONNECT_TIMEOUT_SEC", K::U64),
+    k("FIRST_DATA_TIMEOUT_SEC", K::U64),
+    k("IDLE_TIMEOUT_SEC", K::U64),
+    k("SHUTDOWN_DRAIN_SEC", K::U64),
+    k("TCP_KEEPALIVE_ENABLED", K::Bool),
+    k("TCP_KEEPIDLE_SEC", K::U32),
+    k("TCP_KEEPINTVL_SEC", K::U32),
+    k("TCP_KEEPCNT", K::U32),
+    k("TCP_USER_TIMEOUT_MS", K::U32),
+    k("MAX_CONNECTIONS_GLOBAL", K::U32),
+    k("MAX_CONNECTIONS_PER_SOURCE", K::U32),
+    k("ACCEPT_RATE_LIMIT_PER_SOURCE", K::U32),
+    k("ACCEPT_RATE_WINDOW_SEC", K::U64),
+    k("ACCEPT_ERROR_BACKOFF_INITIAL_MS", K::U64),
+    k("ACCEPT_ERROR_BACKOFF_MAX_MS", K::U64),
+    k("TCP_NODELAY_ENABLED", K::Bool),
+    k("TCP_CONGESTION_ALGO", K::Str),
+    k("BBR_REQUIRE_STARTUP_PROBE", K::Bool),
+    k("BBR_TUNING_ENABLED", K::Bool),
+    k("CLIENT_MAX_PACING_RATE_BYTES_PER_SEC", K::U64),
+    k("ORIGIN_MAX_PACING_RATE_BYTES_PER_SEC", K::U64),
+    k("TCP_NOTSENT_LOWAT_BYTES", K::U32),
+    k("COPY_CHUNK_BYTES", K::U32),
+    k("WRITE_DRAIN_THRESHOLD_BYTES", K::U32),
+    k("STREAM_READ_LIMIT_BYTES", K::U32),
+    k("WRITE_BUFFER_HIGH_BYTES", K::U32),
+    k("WRITE_BUFFER_LOW_BYTES", K::U32),
+    k("SPLICE_ENABLED", K::Bool),
+    k("SPLICE_CHUNK_BYTES", K::U32),
+    k("SPLICE_PIPE_SIZE_BYTES", K::U32),
+    k("LOG_LEVEL", K::Enum),
+    k("DEBUG_LOG_ENABLED", K::Bool),
+    k("DEBUG_LOG_PATH", K::Path),
+    k("DEBUG_LOG_LEVEL", K::Enum),
+    k("DEBUG_LOG_MAX_BYTES", K::U64),
+    k("DEBUG_LOG_BACKUP_COUNT", K::U32),
+    k("DEBUG_LOG_MAX_AGE_DAYS", K::U32),
+    k("DEBUG_LOG_MODE", K::OctalMode),
+    k("ERROR_LOG_RATE_LIMIT_PER_MIN", K::U32),
+    k("SUMMARY_LOG_INTERVAL_SEC", K::U64),
+    k("RESOURCE_METRICS_ENABLED", K::Bool),
+    k("TELEMETRY_ENABLED", K::Bool),
+    k("TELEMETRY_BIND_IPV4", K::Ipv4),
+    k("TELEMETRY_PORT", K::U16),
+    k("TELEMETRY_PATH", K::Str),
+    k("WATCHDOG_ENABLED", K::Bool),
+    k("WATCHDOG_HEARTBEAT_RATIO", K::F64),
+    k("WATCHDOG_FALLBACK_INTERVAL_SEC", K::U64),
+    k("HEALTH_CHECK_TIMEOUT_SEC", K::U64),
+    k("HEALTH_CHECK_INTERVAL_SEC", K::U64),
+    k("HEALTH_STATE_FILE", K::Path),
+    k("FAIL_MODE", K::Enum),
+    k("FAILOVER_ENABLED", K::Bool),
+    k("FAILOVER_MODE", K::Enum),
+    k("FAILOVER_PEER_HOST", K::OptIp),
+    k("FAILOVER_PEER_PORT", K::U16),
+    k("FAILOVER_CHECK_INTERVAL_SEC", K::U64),
+    k("FAILOVER_FAILURE_THRESHOLD", K::U32),
+    k("FAILOVER_AUTO_TAKEOVER", K::Bool),
+    k("IPTABLES_WAIT_SEC", K::U32),
+    k("IPTABLES_CHAIN_NAME", K::Str),
+    k("RULES_SCRIPT_PATH", K::Path),
+];
+
+pub fn lookup_key(name: &str) -> Option<&'static KeySpec> {
+    KEY_REGISTRY.iter().find(|spec| spec.name == name)
+}
