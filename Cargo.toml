@@ -1,0 +1,22 @@
+[package]
+name = "tailscale-splitter"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+description = "Transparent TCP PEP splitter for Tailscale exit nodes"
+publish = false
+
+[dependencies]
+ipnet = "2.12.0"
+libc = "0.2.191"
+rustix = { version = "1.1.6", features = ["pipe", "fs", "net", "process"] }
+rustls = "0.23.48"
+socket2 = "0.6.7"
+tokio = { version = "~1.53", features = ["rt-multi-thread", "net", "time", "signal", "sync", "io-util"] }
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true
