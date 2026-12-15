@@ -1,0 +1,2 @@
+# Deployment
+Docker recommended: host networking, read-only, cap_drop ALL, NET_ADMIN and NET_RAW, no-new-privileges, tmpfs /run/tail-pep and /tmp, restart unless-stopped. systemd alternative units in systemd/, binary tailscale-splitter, health timer. Rollback: docker compose down, fail-open teardown restores normal forwarding. Releases automatic test-gated, versioning single-digit minor/patch with 24-hour hotfix rule.
