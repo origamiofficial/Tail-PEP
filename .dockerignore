@@ -1,0 +1,16 @@
+*
+!Cargo.toml
+!Cargo.lock
+!src
+!src/**
+!docker
+docker/*
+!docker/entrypoint.sh
+!config.env.example
+!deploy/
+deploy/*
+!deploy/netflix-cidrs.txt
+**/*.swp
+**/*.swo
+**/*~
+**/.DS_Store
