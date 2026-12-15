@@ -155,6 +155,18 @@ cargo test --locked
 docker buildx build --platform linux/386,linux/amd64,linux/arm/v6,linux/arm/v7,linux/arm64,linux/ppc64le,linux/riscv64,linux/s390x .
 ```
 
+## Documentation
+
+- [Getting started](docs/GETTING-STARTED.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Configuration](docs/CONFIGURATION.md)
+- [Deployment](docs/DEPLOYMENT.md)
+- [Development](docs/DEVELOPMENT.md)
+- [Testing](docs/TESTING.md)
+- [Contributing](CONTRIBUTING.md)
+
+Image tags are the release version, for example `v0.2.1` and `0.2.1`, plus `latest`. No sha tags are published.
+
 ## License
 
 MIT. See [LICENSE](LICENSE) for the full text.
