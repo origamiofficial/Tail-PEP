@@ -124,12 +124,12 @@ jobs:
           src_args=()
           for d in "${digest_files[@]}"; do src_args+=("${GHCR_IMAGE}@sha256:${d}"); done
           docker buildx imagetools create \
-            -t "${GHCR_IMAGE}:${VERSION}" -t "${GHCR_IMAGE}:latest" \
+            -t "${GHCR_IMAGE}:${VERSION}" -t "${GHCR_IMAGE}:v${VERSION}" -t "${GHCR_IMAGE}:latest" \
             "${src_args[@]}"
           digest=$(docker buildx imagetools inspect "${GHCR_IMAGE}:${VERSION}" --format '{{json .Manifest}}' | jq -r '.digest')
           test -n "$digest"
           docker buildx imagetools create \
-            -t "${DOCKERHUB_IMAGE}:${VERSION}" -t "${DOCKERHUB_IMAGE}:latest" \
+            -t "${DOCKERHUB_IMAGE}:${VERSION}" -t "${DOCKERHUB_IMAGE}:v${VERSION}" -t "${DOCKERHUB_IMAGE}:latest" \
             "${GHCR_IMAGE}@${digest}"
           dh_digest=$(docker buildx imagetools inspect "${DOCKERHUB_IMAGE}:${VERSION}" --format '{{json .Manifest}}' | jq -r '.digest')
           test "$dh_digest" = "$digest"
@@ -163,7 +163,7 @@ jobs:
           VERSION: ${{ needs.version.outputs.version }}
         run: |
           set -euo pipefail
-          for image in "${GHCR_IMAGE}:${VERSION}" "${DOCKERHUB_IMAGE}:${VERSION}"; do
+          for image in "${GHCR_IMAGE}:${VERSION}" "${GHCR_IMAGE}:v${VERSION}" "${DOCKERHUB_IMAGE}:${VERSION}" "${DOCKERHUB_IMAGE}:v${VERSION}"; do
             docker pull --platform linux/amd64 "$image"
             bash scripts/test-container.sh "$image" linux/amd64 "$VERSION"
             raw=$(docker buildx imagetools inspect "$image" --raw)
