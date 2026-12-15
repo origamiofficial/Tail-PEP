@@ -1,0 +1,24 @@
+services:
+  tail-pep:
+    image: ghcr.io/origamiofficial/tail-pep:latest
+    container_name: tail-pep
+    network_mode: host
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [NET_ADMIN, NET_RAW]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs:
+      - /run/tail-pep:rw,nosuid,nodev,size=16m,mode=0755
+      - /tmp:rw,noexec,nosuid,nodev,size=16m
+    stop_grace_period: 30s
+    # environment:
+    #   - TAIL_PEP_BIND_IPV4=100.64.0.1
+    # volumes:
+    #   - ./config.env:/etc/tail-pep/config.env:ro
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "3", compress: "true"}
+    deploy:
+      resources:
+        limits: {cpus: "1.0", memory: 256M, pids: 128}
