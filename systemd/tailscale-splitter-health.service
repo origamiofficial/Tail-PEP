@@ -1,0 +1,37 @@
+[Unit]
+Description=Tailscale Splitter Health Check (fail-open safety net)
+After=network-online.target tailscaled.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=root
+Group=tailscale-splitter
+WorkingDirectory=/etc/tail-pep
+Environment=TAILSCALE_SPLITTER_CONFIG=/etc/tail-pep/splitter.conf
+ExecStart=/usr/local/bin/tail-pep health
+SuccessExitStatus=2
+TimeoutStartSec=30s
+CapabilityBoundingSet=CAP_NET_ADMIN CAP_NET_RAW
+AmbientCapabilities=
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ProtectHostname=yes
+ProtectClock=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+ReadOnlyPaths=/etc/tail-pep
+ReadWritePaths=/var/log/tail-pep -/run/xtables.lock
+UMask=0027
