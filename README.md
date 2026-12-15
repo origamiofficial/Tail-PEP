@@ -2,6 +2,7 @@
 
 [![CI](https://github.com/origamiofficial/Tail-PEP/actions/workflows/ci.yml/badge.svg)](https://github.com/origamiofficial/Tail-PEP/actions/workflows/ci.yml)
 [![Docker](https://github.com/origamiofficial/Tail-PEP/actions/workflows/docker.yml/badge.svg)](https://github.com/origamiofficial/Tail-PEP/actions/workflows/docker.yml)
+[![Docker Pulls](https://img.shields.io/docker/pulls/rlabinc/tail-pep)](https://hub.docker.com/r/rlabinc/tail-pep)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](#license)
 
 Make distant Tailscale exit nodes fast for streaming and downloads.
@@ -55,6 +56,12 @@ docker run -d \
   --tmpfs /tmp:rw,noexec,nosuid,nodev,size=16m \
   --stop-timeout 30 \
   ghcr.io/origamiofficial/tail-pep:latest
+```
+
+Also on Docker Hub with the identical multi-arch manifest:
+
+```bash
+docker pull docker.io/rlabinc/tail-pep:latest
 ```
 
 ## Configuration
