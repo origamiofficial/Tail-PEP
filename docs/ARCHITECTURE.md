@@ -1,0 +1,3 @@
+# Architecture
+Tail-PEP is a Rust TCP performance enhancing proxy. iptables PREROUTING on tailscale0 redirects eligible TCP 80/443 to the proxy. SO_ORIGINAL_DST recovers the destination. Guards check source, destination and ports. Two TCP legs are relayed with splice zero-copy, copy fallback before bytes move. BBR is set per socket when available. QUIC UDP 443 is blocked, DNS is redirected with MagicDNS exemption, health checks tear rules down fail-open. Telemetry binds the tailnet address only. SNI is counted only, never logged.
+Modules: proxy, splice_relay, relay, rules, guard, sni, health, telemetry, asn, failover, config, sys.
