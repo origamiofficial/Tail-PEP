@@ -28,7 +28,7 @@ Your results will depend on distance, link quality, hardware, and whether your T
 
 ## Quickstart (Docker Compose)
 
-Tail-PEP runs on the same host as your Tailscale exit node, with host networking and the `NET_ADMIN` and `NET_RAW` capabilities. The container filesystem is read-only. Published as a multi-arch image for `linux/amd64`, `linux/arm64`, `linux/arm/v7`, `linux/arm/v6`, `linux/386`, `linux/ppc64le`, and `linux/riscv64`. All Alpine 3.25 architectures except `linux/s390x`, which Rust supports only at Tier 3 with no prebuilt standard library.
+Tail-PEP runs on the same host as your Tailscale exit node, with host networking and the `NET_ADMIN` and `NET_RAW` capabilities. The container filesystem is read-only. Published as a multi-arch image for `linux/amd64`, `linux/arm64`, `linux/arm/v7`, `linux/arm/v6`, `linux/386`, `linux/ppc64le`, `linux/riscv64`, and `linux/s390x`. All 8 Alpine 3.25 architectures.
 
 ```bash
 curl -O https://raw.githubusercontent.com/origamiofficial/Tail-PEP/main/compose.yaml
@@ -145,7 +145,7 @@ cargo fmt --all -- --check
 cargo clippy --all-targets --locked -- -D warnings
 cargo test --locked
 ./scripts/check-sanitize.sh
-docker buildx build --platform linux/386,linux/amd64,linux/arm/v6,linux/arm/v7,linux/arm64,linux/ppc64le,linux/riscv64 .
+docker buildx build --platform linux/386,linux/amd64,linux/arm/v6,linux/arm/v7,linux/arm64,linux/ppc64le,linux/riscv64,linux/s390x .
 ```
 
 ## License
