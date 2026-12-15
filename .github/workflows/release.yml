@@ -1,0 +1,193 @@
+name: Release
+on:
+  push: {branches: [main]}
+  workflow_dispatch:
+permissions: {contents: read}
+concurrency:
+  group: release-main
+  cancel-in-progress: false
+env:
+  GHCR_IMAGE: ghcr.io/origamiofficial/tail-pep
+  DOCKERHUB_IMAGE: docker.io/rlabinc/tail-pep
+jobs:
+  test:
+    uses: ./.github/workflows/ci.yml
+    permissions: {contents: read}
+  version:
+    runs-on: ubuntu-latest
+    needs: [test]
+    outputs:
+      version: ${{ steps.bump.outputs.version }}
+      tag: ${{ steps.bump.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+        with: {fetch-depth: 0}
+      - id: bump
+        run: bash scripts/version-bump.sh
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    needs: [version]
+    permissions: {contents: read, packages: write}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {platform: linux/386, slug: linux-386}
+          - {platform: linux/amd64, slug: linux-amd64}
+          - {platform: linux/arm/v6, slug: linux-arm-v6}
+          - {platform: linux/arm/v7, slug: linux-arm-v7}
+          - {platform: linux/arm64, slug: linux-arm64}
+          - {platform: linux/ppc64le, slug: linux-ppc64le}
+          - {platform: linux/riscv64, slug: linux-riscv64}
+          - {platform: linux/s390x, slug: linux-s390x}
+    steps:
+      - uses: actions/checkout@v7
+        with: {fetch-depth: 0}
+      - name: Apply release version
+        run: bash scripts/version-bump.sh --apply
+      - if: matrix.platform != 'linux/amd64'
+        uses: docker/setup-qemu-action@v4
+      - uses: docker/setup-buildx-action@v4
+      - name: Build for test, do not push yet
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: ${{ matrix.platform }}
+          push: false
+          load: true
+          tags: tail-pep:release-test-${{ matrix.slug }}
+          cache-from: type=gha,scope=tail-pep-${{ matrix.slug }}
+          cache-to: type=gha,mode=max,scope=tail-pep-${{ matrix.slug }}
+      - name: Container tests must pass before push
+        run: bash scripts/test-container.sh tail-pep:release-test-${{ matrix.slug }} ${{ matrix.platform }} ${{ needs.version.outputs.version }}
+      - if: matrix.platform == 'linux/amd64'
+        name: Real-world tests must pass before push
+        run: bash scripts/test-realworld.sh tail-pep:release-test-${{ matrix.slug }} ${{ needs.version.outputs.version }}
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Push tested image by digest
+        id: build
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: ${{ matrix.platform }}
+          provenance: true
+          sbom: true
+          outputs: type=image,name=${{ env.GHCR_IMAGE }},push-by-digest=true,name-canonical=true,push=true,oci-mediatypes=true
+          cache-from: type=gha,scope=tail-pep-${{ matrix.slug }}
+      - env: {DIGEST: "${{ steps.build.outputs.digest }}"}
+        run: |
+          mkdir -p "${{ runner.temp }}/digests"
+          touch "${{ runner.temp }}/digests/${DIGEST#sha256:}"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: digest-${{ matrix.slug }}
+          path: ${{ runner.temp }}/digests/*
+          if-no-files-found: error
+          retention-days: 1
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: [version, build]
+    permissions: {contents: read, packages: write, id-token: write, attestations: write}
+    outputs:
+      digest: ${{ steps.merge.outputs.digest }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: ${{ runner.temp }}/digests
+          pattern: digest-*
+          merge-multiple: true
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/login-action@v4
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - uses: docker/setup-buildx-action@v4
+      - id: merge
+        working-directory: ${{ runner.temp }}/digests
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          digest_files=(*)
+          test "${#digest_files[@]}" -eq 8
+          src_args=()
+          for d in "${digest_files[@]}"; do src_args+=("${GHCR_IMAGE}@sha256:${d}"); done
+          docker buildx imagetools create \
+            -t "${GHCR_IMAGE}:${VERSION}" -t "${GHCR_IMAGE}:latest" \
+            "${src_args[@]}"
+          digest=$(docker buildx imagetools inspect "${GHCR_IMAGE}:${VERSION}" --format '{{json .Manifest}}' | jq -r '.digest')
+          test -n "$digest"
+          docker buildx imagetools create \
+            -t "${DOCKERHUB_IMAGE}:${VERSION}" -t "${DOCKERHUB_IMAGE}:latest" \
+            "${GHCR_IMAGE}@${digest}"
+          dh_digest=$(docker buildx imagetools inspect "${DOCKERHUB_IMAGE}:${VERSION}" --format '{{json .Manifest}}' | jq -r '.digest')
+          test "$dh_digest" = "$digest"
+          for ref in "${GHCR_IMAGE}:${VERSION}" "${DOCKERHUB_IMAGE}:${VERSION}"; do
+            raw=$(docker buildx imagetools inspect "$ref" --raw)
+            count=$(jq '[.manifests[] | select(.platform.os != null and .platform.os != "unknown")] | length' <<< "$raw")
+            test "$count" -eq 8
+          done
+          echo "digest=${digest}" >> "$GITHUB_OUTPUT"
+      - uses: actions/attest-build-provenance@v4
+        with:
+          subject-name: ${{ env.GHCR_IMAGE }}
+          subject-digest: ${{ steps.merge.outputs.digest }}
+          push-to-registry: true
+      - uses: actions/attest-build-provenance@v4
+        with:
+          subject-name: ${{ env.DOCKERHUB_IMAGE }}
+          subject-digest: ${{ steps.merge.outputs.digest }}
+          push-to-registry: true
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: [version, publish]
+    steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - uses: docker/setup-qemu-action@v4
+      - uses: docker/setup-buildx-action@v4
+      - name: Pull and test published images
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          for image in "${GHCR_IMAGE}:${VERSION}" "${DOCKERHUB_IMAGE}:${VERSION}"; do
+            docker pull --platform linux/amd64 "$image"
+            bash scripts/test-container.sh "$image" linux/amd64 "$VERSION"
+            raw=$(docker buildx imagetools inspect "$image" --raw)
+            count=$(jq '[.manifests[] | select(.platform.os != null and .platform.os != "unknown")] | length' <<< "$raw")
+            test "$count" -eq 8
+          done
+          bash scripts/test-realworld.sh "${GHCR_IMAGE}:${VERSION}" "$VERSION"
+  release:
+    runs-on: ubuntu-latest
+    needs: [version, verify]
+    permissions: {contents: write}
+    steps:
+      - uses: actions/checkout@v7
+        with: {fetch-depth: 0}
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.version.outputs.tag }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "release $TAG already exists"
+            exit 0
+          fi
+          notes=$(printf 'Tail-PEP %s\n\nDocker images, all 8 architectures, tested before publish:\n\n- `ghcr.io/origamiofficial/tail-pep:%s`\n- `docker.io/rlabinc/tail-pep:%s`\n- `latest` on both registries points to this release.\n' "$VERSION" "$VERSION" "$VERSION")
+          gh release create "$TAG" --target "$GITHUB_SHA" --title "Tail-PEP $VERSION" --notes "$notes"
