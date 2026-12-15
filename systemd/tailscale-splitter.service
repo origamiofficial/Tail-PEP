@@ -1,0 +1,56 @@
+[Unit]
+StartLimitIntervalSec=120
+StartLimitBurst=5
+Description=Tailscale Transparent TCP Splitter (PEP)
+After=network-online.target tailscaled.service
+Wants=network-online.target
+Requires=tailscaled.service
+
+[Service]
+Type=notify
+NotifyAccess=main
+WatchdogSec=30s
+TimeoutStartSec=60s
+TimeoutStopSec=30s
+User=tailscale-splitter
+Group=tailscale-splitter
+WorkingDirectory=/etc/tail-pep
+Environment=TAILSCALE_SPLITTER_CONFIG=/etc/tail-pep/splitter.conf
+ExecStartPre=/usr/local/bin/tail-pep check-config
+ExecStart=/usr/local/bin/tail-pep serve
+ExecStartPost=+/usr/local/bin/tail-pep rules setup
+ExecStop=-+/usr/local/bin/tail-pep rules teardown
+ExecStopPost=-+/usr/local/bin/tail-pep rules teardown
+Restart=on-failure
+RestartSec=2s
+LimitNOFILE=16384
+CapabilityBoundingSet=
+AmbientCapabilities=
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ProtectHostname=yes
+ProtectClock=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectProc=invisible
+RestrictAddressFamilies=AF_INET AF_INET6 AF_NETLINK AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+RemoveIPC=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+ReadOnlyPaths=/etc/tail-pep
+ReadWritePaths=/var/log/tail-pep
+UMask=0027
+
+[Install]
+WantedBy=multi-user.target
