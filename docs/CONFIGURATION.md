@@ -1,0 +1,2 @@
+# Configuration
+Zero-config default. Custom config mount /etc/tail-pep/config.env, example config.env.example. Key defaults: BIND_PORT 12345, telemetry 12346, Netflix scoping off, IPv6 off, QUIC block on, DNS redirect on, fail-open, splice on, BBR, tuning values 0. Environment overrides include TAIL_PEP_BIND_IPV4, TAIL_PEP_NETFLIX_SCOPING_ENABLED, TAIL_PEP_QUIC_BLOCK_ENABLED, TAIL_PEP_DNS_REDIRECT_ENABLED, TAIL_PEP_LOG_LEVEL. Strict KEY=VALUE parser, unknown and duplicate keys rejected.
