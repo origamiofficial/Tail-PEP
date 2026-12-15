@@ -1,0 +1,2 @@
+# Getting Started
+Run on the Tailscale exit node host. Docker Compose: download compose.yaml, docker compose pull, docker compose up -d, docker compose logs -f tail-pep. Zero-config auto-detects tailscale0 IPv4. Images: ghcr.io/origamiofficial/tail-pep:latest and docker.io/rlabinc/tail-pep:latest, 8 architectures: 386, amd64, arm/v6, arm/v7, arm64, ppc64le, riscv64, s390x. Select the exit node on clients, test twice, first test may be DERP relay capped near 15 Mbps.
