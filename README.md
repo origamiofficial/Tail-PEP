@@ -1,7 +1,7 @@
 # Tail-PEP
 
 [![CI](https://github.com/origamiofficial/Tail-PEP/actions/workflows/ci.yml/badge.svg)](https://github.com/origamiofficial/Tail-PEP/actions/workflows/ci.yml)
-[![Docker](https://github.com/origamiofficial/Tail-PEP/actions/workflows/docker.yml/badge.svg)](https://github.com/origamiofficial/Tail-PEP/actions/workflows/docker.yml)
+[![Release](https://github.com/origamiofficial/Tail-PEP/actions/workflows/release.yml/badge.svg)](https://github.com/origamiofficial/Tail-PEP/actions/workflows/release.yml)
 [![Docker Pulls](https://img.shields.io/docker/pulls/rlabinc/tail-pep)](https://hub.docker.com/r/rlabinc/tail-pep)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](#license)
 
