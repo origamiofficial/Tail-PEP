@@ -48,8 +48,8 @@ fi
 docker restart "$NAME" >/dev/null
 for _ in $(seq 1 60); do curl -fsS "http://${ADDR}:12346/metrics" >/dev/null 2>&1 && break; sleep 1; done
 curl -fsS "http://${ADDR}:12346/metrics" >/dev/null
-jump_count=$(sudo iptables -t nat -S PREROUTING | grep -ci 'TS_PEP' || true)
-[[ "$jump_count" -le 2 ]] || { echo "duplicate NAT jumps: $jump_count" >&2; exit 1; }
+jump_count=$(sudo iptables -t nat -S PREROUTING | grep -cE '(^|[[:space:]])-j TS_PEP([[:space:]]|$)' || true)
+[[ "$jump_count" -eq 1 ]] || { echo "expected 1 -j TS_PEP jump after restart, got: $jump_count" >&2; exit 1; }
 # Graceful stop must fail open: chains removed.
 docker stop -t 30 "$NAME" >/dev/null
 sleep 2
