@@ -175,6 +175,7 @@ fn matches_domain(host: &[u8], suffix: &[u8]) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use proptest::prelude::*;
 
     fn push_u16(out: &mut Vec<u8>, v: u16) {
         out.extend_from_slice(&v.to_be_bytes());
@@ -331,6 +332,38 @@ mod tests {
                 buf[2] = 0x01;
             }
             let _ = classify_client_hello(&buf);
+        }
+    }
+
+    proptest! {
+        #[test]
+        fn prop_arbitrary_bytes_deterministic(buf in prop::collection::vec(any::<u8>(), 0..=2048)) {
+            prop_assert_eq!(classify_client_hello(&buf), classify_client_hello(&buf));
+        }
+
+        #[test]
+        fn prop_truncated_unknown(
+            label in "[a-z0-9]([a-z0-9-]{0,15}[a-z0-9])?",
+            cut_seed in any::<usize>(),
+        ) {
+            let host = format!("{label}.netflix.com");
+            let ext = sni_ext(host.as_bytes());
+            let full = build_ch(&[(0x002b, &[2, 0x03, 0x04]), (EXT_SERVER_NAME, &ext)]);
+            prop_assert_eq!(classify_client_hello(&full), SniBucket::Netflix);
+            let cut = cut_seed % full.len();
+            prop_assert_eq!(classify_client_hello(&full[..cut]), SniBucket::Unknown);
+        }
+
+        #[test]
+        fn prop_valid_netflix_subdomain_case_trailing_dot(
+            label in "[a-zA-Z0-9]([a-zA-Z0-9-]{0,15}[a-zA-Z0-9])?",
+            trailing_dot in any::<bool>(),
+        ) {
+            let mut host = format!("{label}.NETFLIX.COM");
+            if trailing_dot { host.push('.'); }
+            let ext = sni_ext(host.as_bytes());
+            let ch = build_ch(&[(0x002b, &[2, 0x03, 0x04]), (EXT_SERVER_NAME, &ext)]);
+            prop_assert_eq!(classify_client_hello(&ch), SniBucket::Netflix);
         }
     }
 }
